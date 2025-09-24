@@ -1,40 +1,42 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import ReactPaginate from 'react-paginate';
 import styles from './App.module.css';
-import type { Movie, MoviesResponse } from '../../types/movie';
+import type { Movie } from '../../types/movie';
+import { fetchMovies } from '../../services/movieService';
 import SearchBar from '../SearchBar/SearchBar';
 import MovieGrid from '../MovieGrid/MovieGrid';
 import Loader from '../Loader/Loader';
 import ErrorMessage from '../ErrorMessage/ErrorMessage';
+import { Toaster, toast } from 'react-hot-toast';
 import MovieModal from '../MovieModal/MovieModal';
-
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
 const App = () => {
   const [query, setQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const fetchMovies = async (): Promise<MoviesResponse> => {
-    const response = await axios.get('https://api.themoviedb.org/3/search/movie', {
-      params: {
-        api_key: API_KEY,
-        query,
-        page,
-      },
-    });
-    return response.data;
-  };
-
-  const { data, isLoading, error } = useQuery<MoviesResponse, Error>({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isSuccess,
+    isFetching,
+  } = useQuery({
     queryKey: ['movies', query, page],
-    queryFn: fetchMovies,
+    queryFn: () => fetchMovies(query, page),
     enabled: query.trim().length > 0,
+    placeholderData: (prev) => prev,
   });
 
-  const handleSearch = (searchQuery: string) => {
+  useEffect(() => {
+    if (isSuccess && data?.results.length === 0) {
+      toast.error('No movies found');
+    }
+  }, [isSuccess, data]);
+
+  const handleSubmit = (searchQuery: string) => {
     setQuery(searchQuery);
     setPage(1);
   };
@@ -43,51 +45,34 @@ const App = () => {
     setPage(selected + 1);
   };
 
-  const handleSelectMovie = (movie: Movie) => {
-    setSelectedMovie(movie);
-  };
-
-  const handleCloseModal = () => {
-    setSelectedMovie(null);
-  };
+  const handleSelectMovie = (movie: Movie) => setSelectedMovie(movie);
+  const handleCloseModal = () => setSelectedMovie(null);
 
   return (
     <div className={styles.container}>
-      <SearchBar onSearch={handleSearch} />
+      <Toaster position='top-right' />
+      <SearchBar onSubmit={handleSubmit} />
 
-{isLoading && <Loader />}
-
-{!isLoading && error && (
-  <ErrorMessage message={error?.message || 'Something went wrong'} />
-)}
-
-{!isLoading && !error && data && data.results.length === 0 && (
-  <ErrorMessage message="No movies found for your request." />
-)}
-
-{!isLoading && !error && data && data.results.length > 0 && (
-  <>
-    <div className={styles.paginationTop}>
-      {data.total_pages > 1 && (
-        <ReactPaginate
-          pageCount={data.total_pages}
-          pageRangeDisplayed={5}
-          marginPagesDisplayed={1}
-          onPageChange={handlePageChange}
-          forcePage={page - 1}
-          containerClassName={styles.pagination}
-          activeClassName={styles.active}
-          nextLabel="→"
-          previousLabel="←"
-        />
+      {isLoading || isFetching ? <Loader /> : null}
+      {isError && <ErrorMessage message={error?.message} />}
+      {isSuccess && data.results.length > 0 && (
+        <>
+          <div className={styles.paginationTop}>
+            <ReactPaginate
+              pageCount={data.total_pages}
+              pageRangeDisplayed={5}
+              marginPagesDisplayed={1}
+              onPageChange={handlePageChange}
+              forcePage={page - 1}
+              containerClassName={styles.pagination}
+              activeClassName={styles.active}
+              nextLabel="→"
+              previousLabel="←"
+            />
+          </div>
+          <MovieGrid movies={data.results} onSelect={handleSelectMovie} />
+        </>
       )}
-    </div>
-
-    <MovieGrid movies={data.results} onSelect={handleSelectMovie} />
-  </>
-)}
-
-
       {selectedMovie && (
         <MovieModal movie={selectedMovie} onClose={handleCloseModal} />
       )}
