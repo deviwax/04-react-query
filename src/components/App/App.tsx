@@ -51,7 +51,7 @@ const App = () => {
   return (
     <div className={styles.container}>
       <Toaster position='top-right' />
-      <SearchBar onSubmit={handleSubmit} />
+      <SearchBar action={handleSubmit} />
 
       {isLoading || isFetching ? <Loader /> : null}
       {isError && <ErrorMessage message={error?.message} />}

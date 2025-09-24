@@ -18,9 +18,6 @@ export const fetchMovies = async (query: string, page: number): Promise<MoviesRe
             query,
             page,
         },
-        headers: {
-            Authorization: `Bearer ${API_KEY}`,
-        },
     });
     return response.data;
 };

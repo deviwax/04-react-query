@@ -1,18 +1,14 @@
-
 import styles from './SearchBar.module.css';
-import type { FormEvent } from 'react';
+import { useRef } from 'react';
 import { toast } from 'react-hot-toast';
 
 interface SearchBarProps {
-    onSubmit: (searchQuery: string) => void;
+    action: (searchQuery: string) => void;
 }
 
-const SearchBar = ({ onSubmit }: SearchBarProps) => {
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        const form = event.currentTarget;
-        const formData = new FormData(form);
+const SearchBar = ({ action }: SearchBarProps) => {
+    const formRef = useRef<HTMLFormElement>(null);
+        const clientAction = (formData: FormData) => {
         const query = (formData.get('query') as string).trim();
 
         if (!query) {
@@ -20,12 +16,12 @@ const SearchBar = ({ onSubmit }: SearchBarProps) => {
             return;
         }
 
-        onSubmit(query);
-        form.reset()
-    };
+        action(query);
+        formRef.current?.reset()
+    }
 
     return (
-        <form onSubmit={handleSubmit} className={styles.form}>
+        <form action={clientAction} ref={formRef} className={styles.form}>
             <input 
                 type="text"
                 name="query"
